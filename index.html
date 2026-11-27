@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenReel AI · Scene planner</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#f6f5ef;color:#202922;font:16px/1.55 "DM Sans",system-ui,sans-serif}
+header,main {max-width:1050px;margin:auto;padding:20px clamp(16px,4vw,44px)}
+header {border-bottom:1px solid #c7ccbf;font-weight:800;letter-spacing:-.04em;font-size:22px}
+mark {background:#cded92;padding:0 .25em}
+h1 {font:normal clamp(36px,6vw,64px)/1.1 Georgia,serif;letter-spacing:-.045em;margin:24px 0 8px}
+h2 {font-size:21px;margin:24px 0 10px}
+button,textarea {font:inherit}
+textarea {display:block;width:100%;padding:16px;min-height:140px;border:1px solid #939c91;border-radius:8px;background:white;color:inherit;resize:vertical}
+button {cursor:pointer;border-radius:6px;padding:8px 16px;color:inherit;border:1px solid #a8b29f;background:transparent}
+button:hover {background:#e2ebda}
+.primary {background:#253d29;color:white}
+.primary:hover {background:#375638}
+.controls {display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:14px}
+article {padding:18px;background:#fff;border:1px solid #c7ccbf;border-top:4px solid #718959;border-radius:8px;overflow-wrap:anywhere}
+h3 {margin:0;font-size:18px}
+dt {font-weight:bold;font-size:13px;color:#485e41;margin-top:14px}
+dd {margin:2px 0}
+footer {margin:28px 0;color:#4c5948;font-size:14px}
+</style>
+</head>
+<body>
+<header>OpenReel <mark>AI</mark></header>
+<main>
+<h1>Script to storyboard</h1>
+<p>Plan a vertical educational reel. Paste a Hindi or English script, or try a sample.</p>
+<form id="planner">
+<h2><label for="script">Your script</label></h2>
+<textarea id="script" maxlength="8000" required placeholder="Write your narration here…"></textarea>
+<div class="controls">
+<button class="primary" type="submit">Build storyboard</button>
+<button type="button" id="hindi">Hindi sample</button>
+<button type="button" id="english">English sample</button>
+</div>
+</form>
+<h2>Storyboard</h2>
+<p id="status" role="status"></p>
+<section id="cards" aria-label="Scenes"></section>
+<footer>This prototype uses local scene templates. Timing estimates assume 2.5 spoken words per second.</footer>
+</main>
+<script>
+const input = document.querySelector('#script');
+const cards = document.querySelector('#cards');
+const statusLine = document.querySelector('#status');
+const samples = {
+  hindi: 'सूरज ढलते समय परछाई लंबी क्यों होती है? एक पेंसिल को मेज़ पर खड़ा करें। टॉर्च को ऊपर से नीचे की ओर लाएँ और परछाई को बदलते देखें।',
+  english: 'Why does a shadow stretch at sunset? Stand a pencil upright on a table. Lower a flashlight toward the table and watch the shadow grow.'
+};
+function build() {
+  cards.replaceChildren();
+  const lines = input.value.trim().split(/\n+|(?<=[।!?])\s*|(?<=\.)\s+/u).filter(line => line.trim());
+  let elapsed = 0;
+  lines.forEach((line, index) => {
+    const words = line.trim().split(/\s+/);
+    const caption = words.slice(0, 8).join(' ') + (words.length > 8 ? '…' : '');
+    const duration = Math.max(2, Math.ceil(words.length / 2.5));
+    const card = document.createElement('article');
+    const heading = document.createElement('h3');
+    heading.textContent = 'Scene ' + (index + 1) + ' · ' + elapsed + '–' + (elapsed + duration) + ' s';
+    elapsed += duration;
+    const direction = index === 0 ? 'Open with a close-up that introduces this idea' :
+      index === lines.length - 1 ? 'Show the outcome with a clear before-and-after or final reveal' :
+      'Demonstrate this step in a steady overhead shot';
+    const fields = document.createElement('dl');
+    for (const [label, value] of [['Voiceover', line.trim()], ['On-screen text', caption], ['Visual prompt', direction + ' in a vertical 9:16 frame. Scene focus — ' + line.trim()]]) {
+      const term = document.createElement('dt');
+      const detail = document.createElement('dd');
+      term.textContent = label;
+      detail.textContent = value;
+      fields.append(term, detail);
+    }
+    card.append(heading, fields);
+    cards.append(card);
+  });
+  statusLine.textContent = lines.length ? lines.length + (lines.length === 1 ? ' scene' : ' scenes') + ' · About ' + elapsed + ' seconds' : 'Enter a script to build your storyboard.';
+}
+function loadSample(language) {
+  input.value = samples[language];
+  build();
+}
+document.querySelector('#planner').addEventListener('submit', event => {
+  event.preventDefault();
+  build();
+});
+input.addEventListener('input', () => {
+  cards.replaceChildren();
+  statusLine.textContent = 'Build the storyboard to see your changes.';
+});
+for (const language of Object.keys(samples)) {
+  document.getElementById(language).addEventListener('click', () => loadSample(language));
+}
+loadSample('hindi');
+</script>
+</body>
+</html>
